@@ -305,12 +305,14 @@ def save(kind, src, original_name, folder=None):
 
 # ------------------------------------------------------------------ applying
 def enrich(rows_out, rows_in, folder=None):
-    """Add 'KYC Country', 'UID' to both Monthly Summary row lists and 'Total Volume' to out.
+    """Add 'KYC Country', 'UID' and 'Total Volume' to every row (out and in).
+
+    v1.51: callers pass Daily rows too, so all four sheets get the same columns.
 
     Returns (summary dict for Verifikasi, set of labels to highlight yellow).
     """
     lk = load(folder)
-    for d in rows_out:
+    for d in list(rows_out) + list(rows_in):
         vol = d.get("Volume")
         if isinstance(vol, (int, float)) and str(d.get("Currency") or "").strip().upper() == "USC":
             d["Total Volume"] = vol / 100
@@ -354,7 +356,7 @@ def enrich(rows_out, rows_in, folder=None):
         "Logins with no UID (KYC Country and UID left blank)":
             _list(no_uid) if no_uid else "(none)",
         "UIDs with no KYC row (KYC Country left blank)": _list(no_kyc) if no_kyc else "(none)",
-        "Total Volume (Monthly Summary)": "Volume / 100 when Currency is USC, otherwise Volume.",
+        "Total Volume (all sheets)": "Volume / 100 when Currency is USC, otherwise Volume.",
     }
     yellow = set()
     if no_uid:

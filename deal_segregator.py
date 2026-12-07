@@ -126,7 +126,7 @@ LABEL_RINGKASAN = {
     "harian_in": "Daily 'in' rows",
     "bulanan_in": "Monthly Summary 'in' rows",
     "dipakai_in": "'in' rows kept",
-    "kyc_lookup": "UID / KYC lookup (Monthly Summary)",
+    "kyc_lookup": "UID / KYC lookup (all sheets)",
 }
 
 ENTRY_DIPAKAI = ("out", "in")
@@ -2224,7 +2224,10 @@ class IngestSession:
         login_angka = not self.allow_mt4
         if kyc:
             import dseg_lookup
-            tambahan, kuning = dseg_lookup.enrich(b_out, b_in, self.kyc_lookup or None)
+            # v1.51: Daily sheets get the same columns as Monthly Summary.
+            tambahan, kuning = dseg_lookup.enrich(list(b_out) + list(h_out),
+                                                  list(b_in) + list(h_in),
+                                                  self.kyc_lookup or None)
             ringkasan.update(tambahan)
             yellow_labels = set(yellow_labels) | set(kuning)
             if "Logins matched to a UID" in tambahan:
@@ -2556,8 +2559,8 @@ def proses(paths_in, path_out: Path, allow_mt4=False,
 
 # ------------------------------------------------------------------------ tulis
 KUNING = PatternFill("solid", fgColor="FFFF00")
-# v1.50 (DPM only): Monthly Summary gets KYC Country + UID in front; the out sheet
-# also gets Total Volume last. Daily / Daily - In are not changed.
+# v1.50 (DPM only): KYC Country + UID in front and Total Volume last. v1.51: on all
+# four sheets (Daily, Daily - In, Monthly Summary, Monthly Summary - In).
 KOLOM_KYC_DEPAN = ("KYC Country", "UID")
 KOLOM_TOTAL_VOLUME = ("Total Volume",)
 KOLOM_TEKS_KYC = {"KYC Country", "UID"}
@@ -2710,12 +2713,15 @@ def login_sebagai_angka(v):
 
 
 def _kolom_kyc(judul, kyc):
-    """(front, last) extra columns for one table. Only the Monthly Summary sheets."""
-    if not kyc or not judul.startswith("Monthly Summary"):
+    """(front, last) extra columns for one table.
+
+    v1.51 (DPM team): every sheet follows Monthly Summary (out), so Daily, Daily - In,
+    Monthly Summary and Monthly Summary - In all get KYC Country + UID in front and
+    Total Volume last.
+    """
+    if not kyc:
         return (), ()
-    if judul == "Monthly Summary":
-        return KOLOM_KYC_DEPAN, KOLOM_TOTAL_VOLUME
-    return KOLOM_KYC_DEPAN, ()
+    return KOLOM_KYC_DEPAN, KOLOM_TOTAL_VOLUME
 
 
 def _tulis_workbook(harian, bulanan, harian_in, bulanan_in, path_out: Path, ringkasan: dict,
@@ -2798,8 +2804,8 @@ def main():
                          "is USC (÷100); everything else and unknown logins are USD. "
                          "Used only with --allow-mt4.")
     ap.add_argument("--kyc-lookup", nargs="?", const="", default=None, metavar="DIR",
-                    help="DPM only (v1.50): add KYC Country + UID in front of both Monthly "
-                         "Summary sheets and Total Volume on Monthly Summary, from the stored "
+                    help="DPM only (v1.50/v1.51): add KYC Country + UID in front and Total Volume "
+                         "last on all four sheets (Daily and Monthly Summary, out and in), from the stored "
                          "account / KYC files in DIR (no DIR = the server default folder). "
                          "Ignored with --allow-mt4.")
     ap.add_argument("--delete-input", action="store_true",

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """DPM Deal Segregator: KYC Country + UID in front of both Monthly Summary sheets,
 Total Volume last on Monthly Summary (v1.50, DPM Malaysia team via Bayu, 26 Nov 2026).
+v1.51: the same three columns on all four sheets (see test_deal_seg_kyc_all_sheets_v151.py).
 
 Synthetic data only: made-up logins (9001..9004), user_ids (70001..) and countries.
 
@@ -124,7 +125,7 @@ out_h = kyc[MS]["Monthly Summary"][0]
 in_h = kyc[MS]["Monthly Summary - In"][0]
 assert out_h == ["KYC Country", "UID", "Login", "Month", "Type", "Symbol", "Deals", "Volume",
                  "Commission", "Fee", "Swap", "Profit", "Currency", "Total Volume"], out_h
-assert in_h == ["KYC Country", "UID"] + base[MS]["Monthly Summary - In"][0], in_h
+assert in_h == ["KYC Country", "UID"] + base[MS]["Monthly Summary - In"][0] + ["Total Volume"], in_h
 ws = kwb[MS]["Monthly Summary"]
 fills = {c.value: c.fill.fgColor.rgb[-6:] for c in ws[1]}
 assert fills["KYC Country"] == fills["UID"] == fills["Total Volume"] == "FFC000", fills
@@ -138,9 +139,10 @@ for sheet in ("Monthly Summary", "Monthly Summary - In"):
     old = base[MS][sheet]
     new = kyc[MS][sheet]
     assert [r[2:2 + len(old[0])] for r in new] == old, sheet
-# Daily workbooks are unchanged
+# v1.51: Daily workbooks are shifted the same way (checked in detail in the v1.51 test)
 for sheet in ("Daily", "Daily - In"):
-    assert kyc[DD][sheet] == base[DD][sheet], sheet
+    old = base[DD][sheet]
+    assert [r[2:2 + len(old[0])] for r in kyc[DD][sheet]] == old, sheet
 
 rows = {r[2]: dict(zip(out_h, r)) for r in kyc[MS]["Monthly Summary"][1:]}
 assert rows[9001]["UID"] == 70001 and rows[9001]["KYC Country"] == "zz"   # match; first dup wins
@@ -172,7 +174,7 @@ for name, sheets in (("Daily", ("Daily", "Daily - In")),
 assert ds.login_sebagai_angka("503617") == 503617
 for keep in ("A123", "0123", "1" * 16, "", None, 7):
     assert ds.login_sebagai_angka(keep) == keep
-print("OK engine: match / no match / no KYC, USC/USD/JPY, shift-only, Daily unchanged")
+print("OK engine: match / no match / no KYC, USC/USD/JPY, shift-only")
 
 # with Client Equity FX: USD columns stay, Total Volume after them (column R)
 fx = work / "fx.xlsx"
@@ -187,11 +189,11 @@ h = fk[MS]["Monthly Summary"][0]
 assert len(h) == 18 and h[17] == "Total Volume" and h[13:17] == ["Commission (USD)", "Fee (USD)",
                                                                 "Swap (USD)", "Profit (USD)"], h
 assert fwb[MS]["Monthly Summary"]["R1"].value == "Total Volume"
-assert len(fk[MS]["Monthly Summary - In"][0]) == 17
+assert len(fk[MS]["Monthly Summary - In"][0]) == 18
 for sheet in ("Monthly Summary", "Monthly Summary - In"):
     old = fb[MS][sheet]
     assert [r[2:2 + len(old[0])] for r in fk[MS][sheet]] == old, sheet
-print("OK FX layout: 18 / 17 columns, Total Volume = R")
+print("OK FX layout: 18 / 18 columns, Total Volume = R")
 
 # interleaved (chunked) web uploads finish with --from-session: same result
 import subprocess  # noqa: E402
@@ -205,7 +207,7 @@ r = subprocess.run([sys.executable, str(ROOT / "deal_segregator.py"), "--from-se
                     "-o", str(work / "sess.zip"), "--kyc-lookup", str(lk1)],
                    capture_output=True, text=True, cwd=ROOT)
 assert r.returncode == 0, r.stderr
-assert "UID / KYC lookup (Monthly Summary): Logins matched to a UID: 3 of 4" in r.stdout, r.stdout
+assert "UID / KYC lookup (all sheets): Logins matched to a UID: 3 of 4" in r.stdout, r.stdout
 sb, _ = books(work / "sess.zip")
 assert sb[MS]["Monthly Summary"] == kyc[MS]["Monthly Summary"]
 assert sb[MS]["Monthly Summary - In"] == kyc[MS]["Monthly Summary - In"]
@@ -348,15 +350,16 @@ wz.write_bytes(dl.data)
 wb_, _ = books(wz)
 web_rows = {r[2]: r for r in wb_[MS]["Monthly Summary"][1:]}
 assert web_rows[9001][:2] == ["zz", 70001] and web_rows[9002][-1] == 1.0
-assert wb_[DD]["Daily"] == base[DD]["Daily"]
-assert "UID / KYC lookup (Monthly Summary): Logins matched to a UID: 3 of 4" in (info.get("log") or ""), info.get("log")
+assert wb_[DD]["Daily"][0][:2] == ["KYC Country", "UID"] and wb_[DD]["Daily"][0][-1] == "Total Volume"
+assert "UID / KYC lookup (all sheets): Logins matched to a UID: 3 of 4" in (info.get("log") or ""), info.get("log")
 src = (ROOT / "app.py").read_text(encoding="utf-8")
 assert src.count('["--kyc-lookup", str(dseg_lookup.lookup_dir())]') == 2
 print("OK web: status, upload by any DPM user, KVB-only user refused, KVB page unchanged, DPM job filled")
 
 # ------------------------------------------------------------ version
 ver = (ROOT / "VERSION").read_text(encoding="utf-8")
-assert "version=1.50" in ver and "build=2026-11-26" in ver, ver
+_m = re.search(r"^version=1\.(\d+)$", ver, re.M)   # later PRs keep bumping VERSION
+assert _m and int(_m.group(1)) >= 50, ver
 assert "v1.50" in (ROOT / "README.md").read_text(encoding="utf-8")
 assert "dseg_lookup/" in (ROOT / ".gitignore").read_text(encoding="utf-8")
 print("test_deal_seg_kyc_v150: ok")

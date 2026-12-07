@@ -243,7 +243,10 @@ with zipfile.ZipFile(io.BytesIO(fx_response.data)) as archive:
     wb = load_workbook(io.BytesIO(archive.read("Deals - Daily.xlsx")), read_only=True, data_only=True)
     try:
         headers = [cell.value for cell in wb["Daily"][1]]
-        assert headers[-4:] == ["Commission (USD)", "Fee (USD)", "Swap (USD)", "Profit (USD)"]
+        # v1.51 (DPM): Daily also ends with Total Volume, after the USD columns
+        assert headers[-5:] == ["Commission (USD)", "Fee (USD)", "Swap (USD)", "Profit (USD)",
+                                "Total Volume"], headers
+        assert headers[:2] == ["KYC Country", "UID"], headers
         assert sum(1 for _ in wb["Daily"].iter_rows(values_only=True)) - 1 == DAILY_ROWS
     finally:
         wb.close()

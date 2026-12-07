@@ -538,16 +538,17 @@ DOC = {
             "Repeated non-empty Deal IDs are removed, then Daily and Monthly Summary totals are grouped by account, period, type, symbol and currency. Group and Country are deliberately ignored.",
             "When Client Equity FX is included, Commission, Fee, Swap and Profit are converted "
             "to USD by exact Date + Currency. Missing rates stay blank and are highlighted yellow.",
-            "On both Monthly Summary sheets each Login is looked up in the stored account file "
+            "On all four sheets (Daily, Daily - In, Monthly Summary, Monthly Summary - In) each Login is looked up in the stored account file "
             "(<code>account</code> &rarr; <code>user_id</code> = UID), then the UID in the KYC file "
             "(<code>user_id</code> &rarr; <code>Country of KYC</code>). A Login or UID that is not found "
-            "leaves the cell blank and is listed on Verifikasi. Daily sheets are not changed.",
+            "leaves the cell blank and is listed on Verifikasi.",
         ],
         "hasil": "One <code>.zip</code> containing two workbooks:",
-        "sheets": [("Deals - Daily.xlsx", "<code>Daily</code> (out rows), <code>Daily - In</code> (in rows), USD columns when FX is supplied, plus Verifikasi."),
+        "sheets": [("Deals - Daily.xlsx", "<code>Daily</code> (out rows), <code>Daily - In</code> (in rows), USD columns when FX is supplied, plus Verifikasi. "
+                    "Same extra columns as Monthly Summary: <code>KYC Country</code>, <code>UID</code> first and <code>Total Volume</code> last."),
                    ("Deals - Monthly Summary.xlsx", "<code>Monthly Summary</code> (out rows), <code>Monthly Summary - In</code> (in rows), USD columns when FX is supplied, plus Verifikasi. "
-                    "Both sheets start with <code>KYC Country</code> and <code>UID</code> (from the stored UID / KYC lookup files); "
-                    "<code>Monthly Summary</code> ends with <code>Total Volume</code> (Volume ÷ 100 for USC, otherwise Volume).")],
+                    "Both sheets start with <code>KYC Country</code> and <code>UID</code> (from the stored UID / KYC lookup files) "
+                    "and end with <code>Total Volume</code> (Volume ÷ 100 for USC, otherwise Volume).")],
         "catatan": ["Review the <strong>Verifikasi</strong> sheet before using the totals.",
                     "After a successful run the uploaded file is deleted from the server. "
                     "The file on your computer is not changed. Verifikasi records this.",
@@ -1358,7 +1359,7 @@ def _jalankan_job(job_id, company, slug, job, src, dst, periode=None, saldo_jw=N
             if company == "kvb":
                 perintah.append("--allow-mt4")
             else:
-                # v1.50: DPM only -- KYC Country + UID (+ Total Volume) on Monthly Summary.
+                # v1.50/v1.51: DPM only -- KYC Country + UID + Total Volume on all four sheets.
                 perintah += ["--kyc-lookup", str(dseg_lookup.lookup_dir())]
             r = subprocess.run(perintah, capture_output=True, text=True, cwd=BASE)
             pengguna, jejak = _pisah_traceback(r.stderr or "")

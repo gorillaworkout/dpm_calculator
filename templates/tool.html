@@ -1184,7 +1184,7 @@
 {% if lookup_status is defined %}
 <div class="card" id="kyc-lookup" style="margin-top:16px">
   <h2 style="margin:0 0 8px; font-size:18px">UID / KYC lookup files</h2>
-  <p class="hint" style="margin-top:0">Both Monthly Summary sheets start with <strong>KYC Country</strong> and <strong>UID</strong>, looked up from these files stored on the server: Login &rarr; <code>account</code> &rarr; <code>user_id</code> (UID), then UID &rarr; <code>Country of KYC</code>.</p>
+  <p class="hint" style="margin-top:0">All four sheets (Daily, Daily - In, Monthly Summary, Monthly Summary - In) start with <strong>KYC Country</strong> and <strong>UID</strong> and end with <strong>Total Volume</strong>; KYC Country and UID are looked up from these files stored on the server: Login &rarr; <code>account</code> &rarr; <code>user_id</code> (UID), then UID &rarr; <code>Country of KYC</code>.</p>
   <ul style="margin:0 0 12px; padding-left:18px; line-height:1.8">
     {% for f in lookup_status %}
     <li>{{ f.label }} <span class="opt">(columns {{ f.columns }})</span>:

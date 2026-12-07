@@ -375,6 +375,16 @@ jalur KVB karena KVB menjalankan script yang sama). Urutan per baris, sheet `W`:
    itu hanya boleh diselamatkan lewat `Completed Time`.
 4. `Apply Date` **tidak pernah** dipakai (bisa jatuh di bulan yang salah).
 
+#### v1.51 — DPM Deal Segregator: keempat sheet ikut Monthly Summary (out)
+Permintaan tim DPM (7 Des 2026): semua hasil mengikuti Monthly-Out. Sekarang `Daily`,
+`Daily - In`, `Monthly Summary` dan `Monthly Summary - In` sama-sama punya
+**A = KYC Country**, **B = UID** dan kolom terakhir **Total Volume** (Volume ÷ 100 untuk
+USC, selain itu Volume), header oranye `FFC000`. Kolom lama hanya bergeser dua ke kanan.
+Dengan Client Equity FX, Total Volume ada setelah `Profit (USD)` di keempat sheet.
+KVB (`--allow-mt4`) dan run tanpa `--kyc-lookup` tidak berubah.
+Test: `test_deal_seg_kyc_all_sheets_v151.py`. Catatan v1.50 di bawah ("Daily tidak
+berubah", "Total Volume hanya di out") sudah tidak berlaku.
+
 #### v1.50 — DPM Deal Segregator: KYC Country + UID di Monthly Summary, Total Volume
 Permintaan tim DPM Malaysia (Bayu, 26 Nov 2026). **Hanya DPM Deal Segregator**; KVB,
 sheet `Daily` / `Daily - In` dan tool lain tidak berubah.
